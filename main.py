@@ -6,7 +6,9 @@ whole-line CSV dedupe that is byte-exact via latin1 (1 char = 1 byte,
 so no UTF-8 decode/re-encode and no split array), scans with indexOf,
 uses zero-copy slice keys with one Set probe per row, seeds the Set
 with the header so it prints exactly once, ignores a single trailing
-empty line, tolerates CRLF, and writes one join with a final newline.
+empty line (inner empty lines dedupe like any other row), tolerates
+CRLF, keeps first occurrences in order, and writes one join with a
+final newline. Empty input produces empty output.
 """
 
 import os
@@ -46,6 +48,11 @@ def render():
         raise ValueError("entry length %d outside gate" % len(ENTRY))
     if not ENTRY.strip():
         raise ValueError("entry must not be only whitespace")
+    if not ENTRY.endswith("\n"):
+        raise ValueError("entry must end with a newline")
+    for marker in ("'latin1'", "indexOf", "new Set([header])"):
+        if marker not in ENTRY:
+            raise ValueError("entry missing core mechanism %s" % marker)
     return ENTRY
 
 
